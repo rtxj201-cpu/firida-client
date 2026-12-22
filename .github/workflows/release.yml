@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   release-windows:
-    if: github.event.created == true && startsWith(github.ref, 'refs/heads/release/')
+    if: startsWith(github.ref, 'refs/heads/release/')
     runs-on: windows-latest
     steps:
       - name: Check out source
@@ -37,6 +37,8 @@ jobs:
               if (error.status !== 404) throw error;
               await github.rest.git.createRef({ owner: context.repo.owner, repo: context.repo.repo, ref: `refs/tags/${tag}`, sha: context.sha });
             }
+      - name: Build renderer assets
+        run: npm run build
       - name: Build and publish installer and updater metadata
         run: npx electron-builder --win nsis --publish always
         env:
@@ -54,4 +56,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+
 

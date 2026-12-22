@@ -3,13 +3,27 @@ const path = require('node:path');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const { Client } = require('minecraft-launcher-core');
+const { autoUpdater } = require('electron-updater');
 let win;
 function createWindow() {
   win = new BrowserWindow({ width: 1440, height: 900, minWidth: 1060, minHeight: 700, backgroundColor: '#101010', title: 'Firida Client', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   if (!app.isPackaged) win.loadURL('http://127.0.0.1:5173'); else win.loadFile(path.join(__dirname, '../dist/index.html'));
 }
 app.whenReady().then(createWindow);
+autoUpdater.autoDownload = true;
+autoUpdater.autoInstallOnAppQuit = true;
+const sendUpdate = (status, data = {}) => win?.webContents.send('firida:update-status', { status, ...data });
+autoUpdater.on('checking-for-update', () => sendUpdate('checking'));
+autoUpdater.on('update-available', (info) => sendUpdate('available', { version: info.version }));
+autoUpdater.on('update-not-available', (info) => sendUpdate('current', { version: info.version }));
+autoUpdater.on('download-progress', (progress) => sendUpdate('downloading', { percent: Math.round(progress.percent) }));
+autoUpdater.on('update-downloaded', (info) => sendUpdate('downloaded', { version: info.version }));
+autoUpdater.on('error', (error) => sendUpdate('error', { message: error.message }));
+app.whenReady().then(() => {
+  if (app.isPackaged) autoUpdater.checkForUpdates().catch((error) => sendUpdate('error', { message: error.message }));
+});
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+ipcMain.handle('firida:install-update', () => autoUpdater.quitAndInstall());
 ipcMain.handle('firida:launch', async (_event, config) => {
   const launcher = new Client();
   launcher.on('debug', (line) => win?.webContents.send('firida:log', String(line)));

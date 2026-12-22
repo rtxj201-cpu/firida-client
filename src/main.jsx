@@ -1,25 +1,196 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Play, Blocks, Settings, UserRound, ChevronDown, Search, Download, Check, Cpu, HardDrive, CircleHelp, ExternalLink, X, Sparkles, ArrowUpRight, Command, Monitor, Github, SlidersHorizontal, LoaderCircle } from 'lucide-react';
+import {
+  ArrowDownToLine, ArrowLeft, ArrowRight, Blocks, Check, ChevronDown,
+  CircleHelp, Command, Cpu, Download, ExternalLink, FilePlus2, HardDrive,
+  LoaderCircle, Monitor, Moon, MoreHorizontal, PackageOpen, Play, Plus,
+  Search, Settings, Snowflake, Sparkles, Trash2, UserRound, X
+} from 'lucide-react';
 import './style.css';
+import './launcher.css';
 
-const versions = ['1.21.11','1.21.10','1.21.8','1.21.5','1.21.4','1.21.1','1.20.6','1.20.4','1.20.1','1.19.4','1.18.2'];
-function App(){
- const [page,setPage]=useState('home'), [version,setVersion]=useState(localStorage.firidaVersion||'1.21.11'), [ram,setRam]=useState(Number(localStorage.firidaRam)||4), [nick,setNick]=useState(localStorage.firidaNick||'Player'), [query,setQuery]=useState(''), [mods,setMods]=useState([]), [loading,setLoading]=useState(false), [installed,setInstalled]=useState([]), [busy,setBusy]=useState(false), [notice,setNotice]=useState(''), [filter,setFilter]=useState('Популярные'), [update,setUpdate]=useState(null);
- useEffect(()=>{localStorage.firidaVersion=version;localStorage.firidaRam=ram;localStorage.firidaNick=nick},[version,ram,nick]);
- useEffect(()=>{if(!window.firida?.onUpdateStatus)return;window.firida.onUpdateStatus(status=>{setUpdate(status);if(status.status==='available')setNotice(`Найдена Firida ${status.version}. Загружаю обновление…`);if(status.status==='downloading')setNotice(`Скачиваю обновление: ${status.percent}%`);if(status.status==='downloaded')setNotice(`Firida ${status.version} готова к установке.`);if(status.status==='error')setNotice('Не удалось проверить обновление. Попробуйте позже.')})},[]);
- useEffect(()=>{if(page!=='mods')return;let cancel=false;setLoading(true);let timer=setTimeout(async()=>{try{const params=new URLSearchParams({game_versions:JSON.stringify([version]),facets:JSON.stringify([['project_type:mod'],['categories:fabric','categories:forge','categories:neoforge']]),limit:'12',index:filter==='Новые'?'updated':'downloads',query});const r=await fetch(`https://api.modrinth.com/v2/search?${params}`);const d=await r.json();if(!cancel)setMods(d.hits||[])}catch{if(!cancel)setNotice('Не удалось подключиться к Modrinth. Проверьте интернет.')}finally{if(!cancel)setLoading(false)}},250);return()=>{cancel=true;clearTimeout(timer)}},[page,query,version,filter]);
- const launch=async()=>{if(!window.firida){setNotice('Откройте лаунчер командой npm run dev.');return}setBusy(true);try{await window.firida.launch({username:nick,version,ram});setNotice('Запуск игры начат.')}catch(e){setNotice(e.message||'Не удалось запустить игру.')}finally{setBusy(false)}};
- const install=async mod=>{try{const r=await fetch(`https://api.modrinth.com/v2/project/${mod.project_id}/version?game_versions=${encodeURIComponent(JSON.stringify([version]))}`);const builds=await r.json();const b=builds.find(x=>x.files?.length);if(!b)throw Error('Совместимая версия мода не найдена.');const file=b.files.find(x=>x.primary)||b.files[0];if(!window.firida?.installMod)throw Error('Установка файла подключается в следующем шаге.');await window.firida.installMod({url:file.url,name:file.filename});setInstalled(x=>[...x,mod.project_id])}catch(e){setNotice(e.message)}};
- const nav=[['home','Главная',Command],['mods','Моды',Blocks],['settings','Настройки',Settings],['account','Аккаунт',UserRound]];
- return <div className="app"><aside className="sidebar"><div className="brand"><div className="brand-mark">F<span>.</span></div><div><b>FIRIDA</b><small>CLIENT</small></div></div><div className="nav-label">МЕНЮ</div><nav>{nav.map(([id,label,Icon])=><button key={id} className={`nav-item ${page===id?'active':''}`} onClick={()=>setPage(id)}><Icon size={17}/><span>{label}</span>{id==='mods'&&<i className="nav-dot"/>}</button>)}</nav><div className="sidebar-bottom"><div className="profile-mini"><div className="avatar">{nick.slice(0,1).toUpperCase()}</div><div className="profile-text"><b>{nick}</b><small>Оффлайн профиль</small></div><button className="icon-btn" onClick={()=>setPage('account')} aria-label="Профиль"><ChevronDown size={15}/></button></div><div className="side-foot"><span className="status-dot"/> Система готова <span className="build">v0.1.2</span></div></div></aside>
- <main className="main"><header className="topbar"><div className="crumb">Firida <span>/</span> <b>{nav.find(x=>x[0]===page)?.[1]}</b></div><div className="top-actions"><button className="version-pill" onClick={()=>setPage('settings')}><span className="version-dot"/> Minecraft {version}<ChevronDown size={14}/></button><button className="icon-btn help" title="Справка"><CircleHelp size={17}/></button></div></header>
- {page==='home'&&<div className="content home"><div className="eyebrow"><span/> ВАШ МИР. ВАШИ ПРАВИЛА.</div><h1>Готов<br/>к <em>приключениям?</em></h1><p className="hero-copy">Твой Minecraft. Твои настройки. Ничего лишнего.</p><section className="hero-card"><div className="hero-image"><div className="pixel-sun"/><div className="mountain m1"/><div className="mountain m2"/><div className="mountain m3"/><div className="hero-grid"/><div className="hero-tag"><span className="live-dot"/> ГОТОВ К ИГРЕ</div><div className="hero-word">FIRIDA<span>.</span></div><div className="hero-version">JAVA EDITION&nbsp; / &nbsp;{version}</div></div><div className="play-row"><div className="selected-game"><div className="mc-icon">▧</div><div><b>Minecraft Java Edition</b><small>Версия {version} · Fabric / Vanilla</small></div></div><button className="play-button" onClick={launch} disabled={busy}>{busy?<LoaderCircle className="spin" size={18}/>:<Play size={17} fill="currentColor"/>}{busy?'ЗАПУСК...':'ИГРАТЬ'}<span>↗</span></button></div></section><div className="quick-stats"><div className="stat"><Cpu size={16}/><div><small>ОПЕРАТИВНАЯ ПАМЯТЬ</small><b>{ram} GB <span>выделено</span></b></div></div><div className="stat"><Blocks size={16}/><div><small>УСТАНОВЛЕННЫЕ МОДЫ</small><b>{installed.length} <span>в этой сборке</span></b></div></div><button className="quick-link" onClick={()=>setPage('mods')}>Настроить сборку <ArrowUpRight size={15}/></button></div><div className="bottom-note"><span>✳</span> Firida Client — создан для твоего следующего мира.<a href="https://github.com/MiguVT/migurinth/releases/tag/v0.10.27-138" target="_blank">Вдохновлено open source <ExternalLink size={12}/></a></div></div>}
- {page==='mods'&&<div className="content subpage"><div className="page-head"><div><div className="eyebrow">ТВОЯ СБОРКА</div><h2>Каталог <em>модов</em></h2><p>Находи новые возможности и добавляй их в свой Minecraft.</p></div><div className="mod-source"><span className="status-dot"/> MODRINTH CONNECTED</div></div><div className="mod-toolbar"><div className="search"><Search size={17}/><input aria-label="Поиск модов" placeholder="Поиск модов..." value={query} onChange={e=>setQuery(e.target.value)}/><kbd>⌘ K</kbd></div><div className="filters">{['Популярные','Новые'].map(x=><button key={x} className={filter===x?'chosen':''} onClick={()=>setFilter(x)}>{x}</button>)}</div></div><div className="results-label"><span>РЕКОМЕНДОВАНО ДЛЯ {version}</span><span>{loading?'ПОИСК...':`${mods.length} РЕЗУЛЬТАТОВ`}</span></div><div className="mod-grid">{mods.map(m=><article className="mod-card" key={m.project_id}><div className="mod-card-top"><img src={m.icon_url||'https://cdn.modrinth.com/placeholder.png'} onError={e=>e.currentTarget.style.visibility='hidden'} alt=""/><button className="more" title="Открыть на Modrinth" onClick={()=>window.open(`https://modrinth.com/mod/${m.slug}`,'_blank')}><ExternalLink size={14}/></button></div><h3>{m.title}</h3><div className="author">by {m.author}</div><p>{m.description}</p><div className="mod-card-foot"><span>↓ {Intl.NumberFormat('en',{notation:'compact'}).format(m.downloads)}</span><button className={`add-btn ${installed.includes(m.project_id)?'added':''}`} onClick={()=>install(m)}>{installed.includes(m.project_id)?<><Check size={14}/> Добавлено</>:<><Download size={14}/> Добавить</>}</button></div></article>)}</div>{!loading&&!mods.length&&<div className="empty">Моды не найдены. Попробуйте другой запрос.</div>}<div className="curse-note"><div className="curse-icon">CF</div><div><b>Также ищешь моды на CurseForge?</b><p>Подключение CurseForge появится после настройки API доступа.</p></div><span>СКОРО</span></div></div>}
- {page==='settings'&&<div className="content subpage"><div className="page-head"><div><div className="eyebrow">ПОД СЕБЯ</div><h2>Настройки <em>лаунчера</em></h2><p>Выбери версию и выдели память для комфортной игры.</p></div></div><div className="settings-layout"><section className="settings-card"><div className="setting-title"><div className="setting-icon"><Monitor size={17}/></div><div><b>Версия игры</b><small>Выбери Minecraft для запуска</small></div></div><label className="field-label" htmlFor="version">ВЕРСИЯ MINECRAFT</label><select id="version" value={version} onChange={e=>setVersion(e.target.value)}>{versions.map(v=><option key={v}>{v}</option>)}</select><div className="setting-hint">Рекомендуемая версия Firida — <b>1.21.11</b></div></section><section className="settings-card"><div className="setting-title"><div className="setting-icon"><Cpu size={17}/></div><div><b>Оперативная память</b><small>Больше памяти для модов и миров</small></div></div><label className="field-label" htmlFor="ram">ВЫДЕЛИТЬ ИГРЕ</label><div className="ram-select"><input id="ram" type="range" min="2" max="16" step="1" value={ram} onChange={e=>setRam(+e.target.value)} style={{'--progress':`${(ram-2)/14*100}%`}}/><strong>{ram} GB</strong></div><div className="range-labels"><span>2 GB</span><span>16 GB</span></div><div className="setting-hint"><HardDrive size={13}/> Рекомендуем оставить системе не менее 4 GB.</div></section><section className="settings-card wide"><div className="setting-title"><div className="setting-icon"><SlidersHorizontal size={17}/></div><div><b>Каталог игры</b><small>Файлы Firida Client хранятся отдельно от стандартного .minecraft</small></div></div><div className="path-box">%APPDATA%\FiridaClient <button onClick={()=>setNotice('Каталог откроется после запуска через Electron.')}><ExternalLink size={14}/> Открыть</button></div></section></div></div>}
- {page==='account'&&<div className="content subpage"><div className="page-head"><div><div className="eyebrow">ТВОЙ ПРОФИЛЬ</div><h2>Игровой <em>аккаунт</em></h2><p>Укажи ник для локального профиля Firida Client.</p></div></div><div className="settings-card account-card"><div className="account-avatar">{nick.slice(0,1).toUpperCase()}</div><div className="account-fields"><label className="field-label" htmlFor="nickname">ИГРОВОЙ НИК</label><input id="nickname" className="nick-input" value={nick} maxLength="16" onChange={e=>setNick(e.target.value.replace(/[^A-Za-z0-9_]/g,''))}/><div className="setting-hint">3–16 символов · латинские буквы, цифры и подчёркивание</div><div className="offline-badge"><span className="status-dot"/> Локальный профиль</div><div className="auth-info">Для входа на сервера, требующие лицензионный аккаунт Microsoft, потребуется добавить Microsoft авторизацию.</div></div></div></div>}
- </main>{notice&&<div className="toast"><span>{notice}</span>{update?.status==='downloaded'&&<button className="update-install" onClick={()=>window.firida.installUpdate()}>Перезапустить</button>}<button onClick={()=>setNotice('')} aria-label="Закрыть"><X size={15}/></button></div>}</div>
+const versions = ['1.21.11', '1.21.10', '1.21.8', '1.21.5', '1.21.4', '1.21.1', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.18.2'];
+const loaderNames = { vanilla: 'Vanilla', fabric: 'Fabric', forge: 'Forge' };
+const loaderIcon = { vanilla: 'V', fabric: 'F', forge: 'F' };
+const initialBuildForm = { name: '', minecraftVersion: '1.21.11', loader: 'fabric' };
+
+function Snowfall() {
+  const flakes = useMemo(() => Array.from({ length: 42 }, (_, index) => ({
+    left: `${(index * 37 + 7) % 100}%`, delay: `${-((index * 13) % 19)}s`, duration: `${13 + ((index * 7) % 14)}s`, size: `${2 + ((index * 5) % 4)}px`, drift: `${((index * 19) % 100) - 50}px`, opacity: 0.2 + ((index * 11) % 45) / 100
+  })), []);
+  return <div className="snow-layer" aria-hidden="true">{flakes.map((flake, index) => <i key={index} style={{ left: flake.left, animationDelay: flake.delay, animationDuration: flake.duration, width: flake.size, height: flake.size, '--drift': flake.drift, opacity: flake.opacity }} />)}</div>;
 }
-createRoot(document.getElementById('root')).render(<App/>);
+
+function LoaderBadge({ loader }) {
+  return <span className={`loader-badge ${loader}`}>{loaderIcon[loader]} <span>{loaderNames[loader]}</span></span>;
+}
+
+function App() {
+  const [page, setPage] = useState('home');
+  const [builds, setBuilds] = useState([]);
+  const [activeId, setActiveId] = useState(localStorage.firidaActiveBuild || '');
+  const [ram, setRam] = useState(Number(localStorage.firidaRam) || 4);
+  const [nick, setNick] = useState(localStorage.firidaNick || 'Player');
+  const [snow, setSnow] = useState(localStorage.firidaSnow !== 'false');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('Популярные');
+  const [mods, setMods] = useState([]);
+  const [loadingMods, setLoadingMods] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState('');
+  const [notice, setNotice] = useState('');
+  const [form, setForm] = useState(initialBuildForm);
+  const [showCreate, setShowCreate] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
+  const [releaseNotes, setReleaseNotes] = useState(null);
+  const [update, setUpdate] = useState(null);
+
+  const activeBuild = builds.find((build) => build.id === activeId) || builds[0];
+  useEffect(() => {
+    if (!window.firida) return;
+    window.firida.getBuilds().then((items) => {
+      setBuilds(items);
+      if (!items.some((item) => item.id === activeId) && items[0]) setActiveId(items[0].id);
+    }).catch((error) => setNotice(error.message));
+    window.firida.onProgress((value) => {
+      if (value.total > 0) setProgress(`${value.type || 'Загрузка'} · ${Math.round((value.task / value.total) * 100)}%`);
+    });
+    window.firida.onUpdateStatus((status) => {
+      setUpdate(status);
+      if (status.status === 'available' || status.status === 'downloaded') {
+        window.firida.getReleaseNotes().then(setReleaseNotes).catch(() => setReleaseNotes({ version: status.version, body: 'Новое обновление Firida Client готово.' }));
+      }
+    });
+  }, []);
+  useEffect(() => { localStorage.firidaActiveBuild = activeId; localStorage.firidaRam = ram; localStorage.firidaNick = nick; localStorage.firidaSnow = String(snow); }, [activeId, ram, nick, snow]);
+  useEffect(() => {
+    if (page !== 'mods' || !activeBuild) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setLoadingMods(true);
+      try {
+        const facets = [['project_type:mod'], [`versions:${activeBuild.minecraftVersion}`]];
+        if (activeBuild.loader !== 'vanilla') facets.push([`categories:${activeBuild.loader}`]);
+        const params = new URLSearchParams({ facets: JSON.stringify(facets), limit: '18', index: filter === 'Новые' ? 'updated' : 'downloads', query });
+        const response = await fetch(`https://api.modrinth.com/v2/search?${params}`);
+        const data = await response.json();
+        if (!cancelled) setMods(data.hits || []);
+      } catch { if (!cancelled) setNotice('Modrinth сейчас недоступен. Проверь подключение к интернету.'); }
+      finally { if (!cancelled) setLoadingMods(false); }
+    }, 220);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [page, query, versionKey(activeBuild), filter]);
+
+  async function createBuild(event) {
+    event.preventDefault();
+    try {
+      const next = await window.firida.createBuild(form);
+      setBuilds(next); setActiveId(next[0].id); setShowCreate(false); setForm(initialBuildForm); setPage('builds'); setNotice(`Сборка «${next[0].name}» создана.`);
+    } catch (error) { setNotice(error.message); }
+  }
+  async function deleteBuild(build) {
+    if (!window.confirm(`Удалить сборку «${build.name}» и её локальные файлы?`)) return;
+    try { const next = await window.firida.deleteBuild(build.id); setBuilds(next); setActiveId(next[0].id); setNotice('Сборка удалена.'); }
+    catch (error) { setNotice(error.message); }
+  }
+  async function addMod(mod) {
+    if (!activeBuild) return;
+    try {
+      const params = new URLSearchParams({ game_versions: JSON.stringify([activeBuild.minecraftVersion]) });
+      if (activeBuild.loader !== 'vanilla') params.set('loaders', JSON.stringify([activeBuild.loader]));
+      const response = await fetch(`https://api.modrinth.com/v2/project/${mod.project_id}/version?${params}`);
+      const versionsFound = await response.json();
+      const selected = versionsFound.find((item) => item.files?.length);
+      if (!selected) throw new Error(`Для ${activeBuild.minecraftVersion} совместимая версия не найдена.`);
+      const file = selected.files.find((item) => item.primary) || selected.files[0];
+      const next = await window.firida.addMod(activeBuild.id, mod, { url: file.url, name: file.filename, versionNumber: selected.version_number });
+      setBuilds(next); setNotice(`«${mod.title}» добавлен и включён.`);
+    } catch (error) { setNotice(error.message); }
+  }
+  async function toggleMod(mod) {
+    try { setBuilds(await window.firida.setModEnabled(activeBuild.id, mod.fileName, !mod.enabled)); }
+    catch (error) { setNotice(error.message); }
+  }
+  async function removeMod(mod) {
+    try { setBuilds(await window.firida.removeMod(activeBuild.id, mod.fileName)); }
+    catch (error) { setNotice(error.message); }
+  }
+  async function launch(build = activeBuild) {
+    if (!build) return;
+    setBusy(true); setProgress('Подготовка Minecraft…');
+    try {
+      await window.firida.launch({ buildId: build.id, username: nick, ram });
+      setNotice(`Сборка «${build.name}» запускается.`);
+      setTimeout(() => { setBusy(false); setProgress(''); }, 1800);
+    } catch (error) { setNotice(error.message || 'Не удалось запустить Minecraft.'); setBusy(false); setProgress(''); }
+  }
+  async function openReleaseNotes() {
+    try { if (!releaseNotes) setReleaseNotes(await window.firida.getReleaseNotes()); }
+    catch { if (!releaseNotes) setReleaseNotes({ version: '', body: 'Не удалось загрузить список изменений.' }); }
+    setShowNotes(true);
+  }
+
+  const nav = [['home', 'Главная', Command], ['builds', 'Мои сборки', PackageOpen], ['mods', 'Каталог модов', Blocks], ['settings', 'Настройки', Settings], ['account', 'Аккаунт', UserRound]];
+  const updateVisible = update && ['available', 'downloading', 'downloaded'].includes(update.status);
+
+  return <div className="app">
+    {snow && <Snowfall />}
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark">F<span>.</span></div><div><b>FIRIDA</b><small>CLIENT</small></div></div>
+      <div className="nav-label">ЛАУНЧЕР</div>
+      <nav>{nav.map(([id, label, Icon]) => <button key={id} className={`nav-item ${page === id ? 'active' : ''}`} onClick={() => setPage(id)}><Icon size={17} /><span>{label}</span>{id === 'builds' && <i className="nav-count">{builds.length}</i>}</button>)}</nav>
+      <div className="sidebar-bottom">
+        <button className="snow-control" onClick={() => setSnow((value) => !value)}><Snowflake size={15} /><span>Снег</span><i className={`switch ${snow ? 'on' : ''}`} /></button>
+        <div className="profile-mini"><div className="avatar">{nick.slice(0, 1).toUpperCase()}</div><div className="profile-text"><b>{nick}</b><small>Локальный профиль</small></div><button className="icon-btn" onClick={() => setPage('account')} aria-label="Профиль"><ChevronDown size={15} /></button></div>
+        <div className="side-foot"><span className="status-dot" /> Firida Client <span className="build">v0.1.3</span></div>
+      </div>
+    </aside>
+
+    <main className="main">
+      <header className="topbar"><div className="crumb">Firida <span>/</span> <b>{nav.find((item) => item[0] === page)?.[1]}</b></div><div className="top-actions">{activeBuild && <button className="version-pill" onClick={() => setPage('builds')}><span className="version-dot" /> {activeBuild.name}<ChevronDown size={14} /></button>}<button className="icon-btn help" title="Список изменений" onClick={openReleaseNotes}><CircleHelp size={17} /></button></div></header>
+      {updateVisible && <section className="update-banner"><div className="update-mark"><ArrowDownToLine size={17} /></div><div className="update-copy"><b>{update.status === 'downloaded' ? `Firida ${update.version} готова` : `Доступна Firida ${update.version}`}</b><small>{update.status === 'downloading' ? `Загружаю обновление · ${update.percent}%` : update.status === 'downloaded' ? 'Установить можно после перезапуска лаунчера.' : 'Посмотри список изменений и обнови лаунчер.'}</small></div>{update.status === 'downloading' ? <div className="update-progress"><i style={{ width: `${update.percent}%` }} /></div> : <><button className="update-notes" onClick={openReleaseNotes}>Что нового</button>{update.status === 'downloaded' && <button className="update-action" onClick={() => window.firida.installUpdate()}>Перезапустить и обновить <ArrowRight size={14} /></button>}</>}</section>}
+
+      {page === 'home' && <section className="content home">
+        <div className="eyebrow"><span /> ТВОЯ ИГРА. ТВОИ ПРАВИЛА.</div><h1>Мир ждёт<br /><em>твоего входа.</em></h1><p className="hero-copy">Выбирай сборку — Firida подготовит остальное.</p>
+        <section className="hero-card"><div className="hero-image"><div className="pixel-sun" /><div className="mountain m1" /><div className="mountain m2" /><div className="mountain m3" /><div className="hero-grid" /><div className="hero-tag"><span className="live-dot" /> ГОТОВ К ИГРЕ</div><div className="hero-word">FIRIDA<span>.</span></div><div className="hero-version">JAVA EDITION&nbsp; / &nbsp;{activeBuild?.minecraftVersion || '1.21.11'}</div></div>
+          <div className="play-row"><div className="selected-game"><div className="mc-icon">▧</div><div><b>{activeBuild?.name || 'Создай первую сборку'}</b><small>{activeBuild ? `Minecraft ${activeBuild.minecraftVersion} · ${loaderNames[activeBuild.loader]} · ${activeBuild.mods.filter((mod) => mod.enabled).length} модов` : 'Выбери версию и загрузчик в новой сборке'}</small></div></div><button className="play-button" onClick={() => activeBuild ? launch(activeBuild) : setShowCreate(true)} disabled={busy}>{busy ? <LoaderCircle className="spin" size={17} /> : <Play size={17} fill="currentColor" />}{busy ? 'ЗАПУСК...' : 'ИГРАТЬ'}<span>↗</span></button></div>
+        </section>
+        {busy && <div className="launch-progress"><LoaderCircle className="spin" size={15} /><span>{progress || 'Запускаю Minecraft в отдельном процессе…'}</span><span className="launch-note">Лаунчер остаётся отзывчивым</span></div>}
+        <div className="quick-stats"><div className="stat"><Cpu size={16} /><div><small>ОПЕРАТИВНАЯ ПАМЯТЬ</small><b>{ram} GB <span>выделено</span></b></div></div><div className="stat"><Blocks size={16} /><div><small>АКТИВНАЯ СБОРКА</small><b>{activeBuild?.mods.filter((mod) => mod.enabled).length || 0} <span>модов включено</span></b></div></div><button className="quick-link" onClick={() => setPage('builds')}>Управлять сборками <ArrowRight size={15} /></button></div>
+        <div className="bottom-note"><span>✳</span> Каждая сборка хранит свои миры и моды отдельно.<button onClick={() => setShowCreate(true)}><Plus size={13} /> Новая сборка</button></div>
+      </section>}
+
+      {page === 'builds' && <section className="content subpage"><div className="page-head"><div><div className="eyebrow">ПРОФИЛИ MINECRAFT</div><h2>Мои <em>сборки</em></h2><p>У каждой сборки свои моды, версия и игровые файлы.</p></div><button className="primary-action" onClick={() => setShowCreate(true)}><Plus size={16} /> Создать сборку</button></div>
+        <div className="build-layout"><div className="build-list">{builds.map((build) => <button key={build.id} className={`build-card ${activeBuild?.id === build.id ? 'selected' : ''}`} onClick={() => setActiveId(build.id)}><div className={`build-icon ${build.loader}`}><span>{loaderIcon[build.loader]}</span></div><div className="build-card-copy"><b>{build.name}</b><small>{build.minecraftVersion} · {loaderNames[build.loader]}</small></div><span className="build-mod-count">{build.mods.filter((mod) => mod.enabled).length} модов</span><ChevronDown className="build-chevron" size={15} /></button>)}</div>
+          {activeBuild ? <div className="build-detail"><div className="detail-heading"><div><div className="eyebrow">ТЕКУЩАЯ СБОРКА</div><h3>{activeBuild.name}</h3><p>Minecraft {activeBuild.minecraftVersion} · {loaderNames[activeBuild.loader]}</p></div><button className="icon-btn danger-icon" onClick={() => deleteBuild(activeBuild)} title="Удалить сборку"><Trash2 size={16} /></button></div>
+            <div className="detail-stats"><div><small>ЗАГРУЗЧИК</small><LoaderBadge loader={activeBuild.loader} /></div><div><small>МОДЫ В СБОРКЕ</small><b>{activeBuild.mods.length}</b></div><div><small>ВКЛЮЧЕНО</small><b>{activeBuild.mods.filter((mod) => mod.enabled).length}</b></div></div>
+            <div className="mods-heading"><div><b>Моды сборки</b><small>Новые моды включаются автоматически</small></div><button className="outline-action" onClick={() => setPage('mods')}><Plus size={14} /> Добавить моды</button></div>
+            {activeBuild.mods.length ? <div className="managed-mod-list">{activeBuild.mods.map((mod) => <div className="managed-mod" key={mod.fileName}><div className="managed-mod-icon"><Blocks size={15} /></div><div className="managed-mod-copy"><b>{mod.title}</b><small>{mod.fileName}</small></div><button className={`switch ${mod.enabled ? 'on' : ''}`} role="switch" aria-checked={mod.enabled} onClick={() => toggleMod(mod)} title={mod.enabled ? 'Выключить мод' : 'Включить мод'} /><button className="icon-btn" onClick={() => removeMod(mod)} title="Удалить мод"><X size={15} /></button></div>)}</div> : <div className="empty-build"><PackageOpen size={23} /><b>В этой сборке пока нет модов</b><span>Открой каталог и добавь нужные — они сразу будут включены.</span><button className="outline-action" onClick={() => setPage('mods')}><Blocks size={14} /> Открыть каталог модов</button></div>}
+            <button className="detail-play" onClick={() => launch(activeBuild)} disabled={busy}>{busy ? <LoaderCircle className="spin" size={16} /> : <Play size={16} fill="currentColor" />} Запустить эту сборку</button>
+          </div> : <div className="empty-build"><PackageOpen size={24} /><b>Создай первую сборку</b><button className="primary-action" onClick={() => setShowCreate(true)}><Plus size={15} /> Новая сборка</button></div>}</div>
+      </section>}
+
+      {page === 'mods' && <section className="content subpage"><div className="page-head"><div><div className="eyebrow">MODRINTH · {activeBuild?.name || 'ВЫБЕРИ СБОРКУ'}</div><h2>Каталог <em>модов</em></h2><p>{activeBuild ? `Совместимые моды для Minecraft ${activeBuild.minecraftVersion} · ${loaderNames[activeBuild.loader]}` : 'Сначала создай или выбери сборку.'}</p></div><div className="mod-source"><span className="status-dot" /> MODRINTH CONNECTED</div></div>
+        <div className="mod-toolbar"><div className="search"><Search size={17} /><input aria-label="Поиск модов" placeholder="Поиск модов..." value={query} onChange={(event) => setQuery(event.target.value)} /><kbd>⌘ K</kbd></div><div className="filters">{['Популярные', 'Новые'].map((item) => <button key={item} className={filter === item ? 'chosen' : ''} onClick={() => setFilter(item)}>{item}</button>)}</div></div>
+        <div className="results-label"><span>ПОДХОДЯТ ДЛЯ {activeBuild?.minecraftVersion || '—'}</span><span>{loadingMods ? 'ПОИСК...' : `${mods.length} РЕЗУЛЬТАТОВ`}</span></div>
+        <div className="mod-grid">{mods.map((mod) => { const added = activeBuild?.mods.some((item) => item.projectId === mod.project_id); return <article className="mod-card" key={mod.project_id}><div className="mod-card-top"><img src={mod.icon_url || ''} onError={(event) => { event.currentTarget.style.visibility = 'hidden'; }} alt="" /><button className="more" title="Открыть на Modrinth" onClick={() => window.open(`https://modrinth.com/mod/${mod.slug}`, '_blank')}><ExternalLink size={14} /></button></div><h3>{mod.title}</h3><div className="author">by {mod.author}</div><p>{mod.description}</p><div className="mod-card-foot"><span>↓ {Intl.NumberFormat('en', { notation: 'compact' }).format(mod.downloads)}</span><button className={`add-btn ${added ? 'added' : ''}`} disabled={added || !activeBuild} onClick={() => addMod(mod)}>{added ? <><Check size={14} /> В сборке</> : <><Download size={14} /> Добавить</>}</button></div></article>; })}</div>
+        {!loadingMods && !mods.length && <div className="empty">{activeBuild ? 'Моды не найдены. Попробуй другой запрос.' : 'Создай сборку, чтобы искать совместимые моды.'}</div>}
+        <div className="curse-note"><div className="curse-icon">CF</div><div><b>Моды CurseForge</b><p>Каталог CurseForge подключим отдельно после настройки доступа к API.</p></div><span>СКОРО</span></div>
+      </section>}
+
+      {page === 'settings' && <section className="content subpage"><div className="page-head"><div><div className="eyebrow">ПОД СЕБЯ</div><h2>Настройки <em>лаунчера</em></h2><p>Настрой запуск и внешний вид Firida.</p></div></div><div className="settings-layout"><section className="settings-card"><div className="setting-title"><div className="setting-icon"><Cpu size={17} /></div><div><b>Оперативная память</b><small>Выделить игре для запуска</small></div></div><label className="field-label" htmlFor="ram">ПАМЯТЬ ДЛЯ MINECRAFT</label><div className="ram-select"><input id="ram" type="range" min="2" max="16" step="1" value={ram} onChange={(event) => setRam(+event.target.value)} style={{ '--progress': `${((ram - 2) / 14) * 100}%` }} /><strong>{ram} GB</strong></div><div className="range-labels"><span>2 GB</span><span>16 GB</span></div><div className="setting-hint"><HardDrive size={13} /> Оставь системе не менее 4 GB.</div></section><section className="settings-card"><div className="setting-title"><div className="setting-icon"><Snowflake size={17} /></div><div><b>Снег в лаунчере</b><small>Можно включить или отключить в любой момент</small></div></div><button className="setting-toggle-row" onClick={() => setSnow((value) => !value)}><span>{snow ? 'Снег включён' : 'Снег выключен'}</span><i className={`switch ${snow ? 'on' : ''}`} /></button><div className="setting-hint">Снег влияет только на интерфейс лаунчера.</div></section><section className="settings-card wide"><div className="setting-title"><div className="setting-icon"><Monitor size={17} /></div><div><b>Игровые каталоги</b><small>Каждая сборка хранит моды, миры и настройки отдельно</small></div></div><div className="path-box">%APPDATA%\FiridaClient\instances <span>Отдельная папка для каждой сборки</span></div></section></div></section>}
+
+      {page === 'account' && <section className="content subpage"><div className="page-head"><div><div className="eyebrow">ТВОЙ ПРОФИЛЬ</div><h2>Игровой <em>аккаунт</em></h2><p>Ник локального профиля Firida Client.</p></div></div><div className="settings-card account-card"><div className="account-avatar">{nick.slice(0, 1).toUpperCase()}</div><div className="account-fields"><label className="field-label" htmlFor="nickname">ИГРОВОЙ НИК</label><input id="nickname" className="nick-input" value={nick} maxLength="16" onChange={(event) => setNick(event.target.value.replace(/[^A-Za-z0-9_]/g, ''))} /><div className="setting-hint">3–16 символов · латинские буквы, цифры и подчёркивание</div><div className="offline-badge"><span className="status-dot" /> Локальный профиль</div><div className="auth-info">Для серверов, требующих лицензионный аккаунт, понадобится Microsoft-вход.</div></div></div></section>}
+    </main>
+
+    {showCreate && <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false); }}><form className="create-modal" onSubmit={createBuild}><div className="modal-head"><div><div className="eyebrow">НОВЫЙ ПРОФИЛЬ</div><h3>Создать <em>сборку</em></h3></div><button type="button" className="icon-btn" onClick={() => setShowCreate(false)} aria-label="Закрыть"><X size={18} /></button></div><label className="field-label" htmlFor="build-name">НАЗВАНИЕ СБОРКИ</label><input id="build-name" className="nick-input" maxLength="32" placeholder="Например, Выживание с модами" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required minLength="2" /><div className="form-row"><div><label className="field-label" htmlFor="build-version">ВЕРСИЯ MINECRAFT</label><select id="build-version" value={form.minecraftVersion} onChange={(event) => setForm({ ...form, minecraftVersion: event.target.value })}>{versions.map((version) => <option key={version}>{version}</option>)}</select></div><div><label className="field-label" htmlFor="build-loader">ЗАГРУЗЧИК</label><select id="build-loader" value={form.loader} onChange={(event) => setForm({ ...form, loader: event.target.value })}><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="vanilla">Vanilla без модов</option></select></div></div><div className="loader-explain"><Sparkles size={15} /><span>Для разных загрузчиков и версий создай отдельные сборки. Моды не будут смешиваться.</span></div><button className="modal-submit" type="submit"><FilePlus2 size={16} /> Создать сборку <ArrowRight size={15} /></button></form></div>}
+
+    {showNotes && <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowNotes(false); }}><div className="notes-modal"><div className="modal-head"><div><div className="eyebrow">FIRIDA CLIENT {releaseNotes?.version || ''}</div><h3>Что <em>нового</em></h3></div><button className="icon-btn" onClick={() => setShowNotes(false)} aria-label="Закрыть"><X size={18} /></button></div><p className="release-body">{releaseNotes?.body || 'Загружаю список изменений…'}</p>{update?.status === 'downloaded' && <button className="modal-submit" onClick={() => window.firida.installUpdate()}><ArrowDownToLine size={16} /> Установить и перезапустить</button>}</div></div>}
+
+    {notice && <div className="toast"><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Закрыть"><X size={15} /></button></div>}
+  </div>;
+}
+function versionKey(build) { return build ? `${build.id}:${build.minecraftVersion}:${build.loader}` : ''; }
+createRoot(document.getElementById('root')).render(<App />);
 
 

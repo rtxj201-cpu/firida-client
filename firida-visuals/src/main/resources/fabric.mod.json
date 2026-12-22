@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "firida_visuals",
+  "version": "${version}",
+  "name": "Firida Visuals",
+  "description": "A small client-side visual companion for Firida Launcher.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.firida.visuals.FiridaVisuals"] },
+  "mixins": ["firida-visuals.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.1", "minecraft": "=1.21.11", "java": ">=21", "fabric-api": "*" }
+}
+

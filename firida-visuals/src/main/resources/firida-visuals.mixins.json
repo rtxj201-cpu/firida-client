@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "dev.firida.visuals.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["InGameHudMixin", "WorldRendererMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
+

@@ -57,15 +57,29 @@ const launcherRoot = () => path.join(app.getPath('appData'), 'FiridaClient');
 const buildsPath = () => path.join(app.getPath('userData'), 'builds.json');
 const instancePath = (id) => path.join(launcherRoot(), 'instances', id);
 async function readBuilds() {
-  try { return JSON.parse(await fs.readFile(buildsPath(), 'utf8')); } catch {
+  let raw;
+  try { raw = await fs.readFile(buildsPath(), 'utf8'); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
     const initial = [{ id: crypto.randomUUID(), name: 'Firida 1.21.11', minecraftVersion: '1.21.11', loader: 'vanilla', mods: [], createdAt: Date.now() }];
     await writeBuilds(initial);
     return initial;
   }
+  try {
+    const builds = JSON.parse(raw);
+    if (!Array.isArray(builds)) throw new Error('корневое значение должно быть списком');
+    return builds;
+  } catch (error) {
+    throw new Error(`Не удалось прочитать ${buildsPath()}: ${error.message}. Исходный файл сохранён.`);
+  }
 }
 async function writeBuilds(builds) {
   await fs.mkdir(path.dirname(buildsPath()), { recursive: true });
-  await fs.writeFile(buildsPath(), JSON.stringify(builds, null, 2), 'utf8');
+  const target = buildsPath();
+  const temporary = `${target}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  await fs.writeFile(temporary, JSON.stringify(builds, null, 2), 'utf8');
+  try { await fs.rename(temporary, target); }
+  catch (error) { await fs.rm(temporary, { force: true }); throw error; }
 }
 async function getBuild(id) {
   const builds = await readBuilds();
@@ -79,6 +93,37 @@ function cleanFileName(value) {
   return file;
 }
 ipcMain.handle('firida:get-builds', async () => readBuilds());
+const visualsSupported = (build) => build?.loader === 'fabric' && build?.minecraftVersion === '1.21.11';
+async function installVisualsJar(buildId) {
+  const release = await fetchJson('https://api.github.com/repos/rtxj201-cpu/firida-client/releases/latest');
+  const asset = release.assets?.find((item) => item.name === 'firida-visuals-1.21.11-fabric.jar');
+  if (!asset?.browser_download_url) throw new Error('Пакет Firida Visuals пока не опубликован. Проверь обновления лаунчера и попробуй позже.');
+  const url = new URL(asset.browser_download_url);
+  if (url.protocol !== 'https:' || url.hostname !== 'github.com') throw new Error('Недопустимый адрес пакета Firida Visuals.');
+  const response = await fetch(url, { headers: { 'User-Agent': `FiridaClient/${app.getVersion()}` } });
+  if (!response.ok) throw new Error(`Не удалось скачать Firida Visuals (${response.status}).`);
+  const folder = path.join(instancePath(buildId), 'mods');
+  await fs.mkdir(folder, { recursive: true });
+  const target = path.join(folder, 'firida-visuals-1.21.11-fabric.jar');
+  const temporary = `${target}.${crypto.randomUUID()}.tmp`;
+  await fs.writeFile(temporary, Buffer.from(await response.arrayBuffer()));
+  await fs.rename(temporary, target);
+}
+ipcMain.handle('firida:set-visuals-enabled', async (_event, { buildId, enabled }) => {
+  const { builds, build } = await getBuild(buildId);
+  if (enabled && !visualsSupported(build)) throw new Error('Firida Visuals пока поддерживает только Fabric 1.21.11. Создай для визуалов отдельную сборку этой версии.');
+  const folder = path.join(instancePath(buildId), 'mods');
+  const disabledFolder = path.join(instancePath(buildId), 'mods-disabled');
+  const fileName = 'firida-visuals-1.21.11-fabric.jar';
+  if (enabled) await installVisualsJar(buildId);
+  else {
+    try { await fs.mkdir(disabledFolder, { recursive: true }); await fs.rename(path.join(folder, fileName), path.join(disabledFolder, fileName)); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  build.firidaVisuals = Boolean(enabled);
+  await writeBuilds(builds);
+  return builds;
+});
 ipcMain.handle('firida:create-build', async (_event, input) => {
   const name = String(input.name || '').trim().slice(0, 32);
   const minecraftVersion = String(input.minecraftVersion || '');
@@ -87,7 +132,7 @@ ipcMain.handle('firida:create-build', async (_event, input) => {
   if (!/^\d+\.\d+(?:\.\d+)?$/.test(minecraftVersion)) throw new Error('Выбери корректную версию Minecraft.');
   if (!['vanilla', 'fabric', 'forge'].includes(loader)) throw new Error('Неизвестный загрузчик.');
   const builds = await readBuilds();
-  const build = { id: crypto.randomUUID(), name, minecraftVersion, loader, mods: [], createdAt: Date.now() };
+  const build = { id: crypto.randomUUID(), name, minecraftVersion, loader, mods: [], firidaVisuals: false, createdAt: Date.now() };
   builds.unshift(build);
   await writeBuilds(builds);
   await fs.mkdir(path.join(instancePath(build.id), 'mods'), { recursive: true });
@@ -189,6 +234,11 @@ ipcMain.handle('firida:launch', async (_event, { buildId, username, ram }) => {
   const { build } = await getBuild(buildId);
   const nick = String(username || '').trim();
   if (!/^[A-Za-z0-9_]{3,16}$/.test(nick)) throw new Error('Ник должен содержать 3–16 латинских букв, цифр или _.');
+  if (build.firidaVisuals) {
+    if (!visualsSupported(build)) throw new Error('Визуалы Firida требуют Fabric 1.21.11.');
+    const visualsPath = path.join(instancePath(build.id), 'mods', 'firida-visuals-1.21.11-fabric.jar');
+    try { await fs.access(visualsPath); } catch { await installVisualsJar(build.id); }
+  }
   const gameDirectory = instancePath(build.id);
   await fs.mkdir(path.join(gameDirectory, 'mods'), { recursive: true });
   const launcher = new Client();
@@ -198,7 +248,15 @@ ipcMain.handle('firida:launch', async (_event, { buildId, username, ram }) => {
   let launchOptions = { authorization: { access_token: '0', client_token: 'firida-offline', uuid: '', name: nick }, root: launcherRoot(), version: { number: build.minecraftVersion, type: 'release' }, memory: { min: '2G', max: `${Math.max(2, Number(ram) || 4)}G` }, overrides: { gameDirectory, detached: true } };
   if (build.loader === 'fabric') launchOptions.version.custom = await prepareFabric(build);
   if (build.loader === 'forge') launchOptions.forge = await prepareForge(build);
-  const child = await launcher.launch(launchOptions);
+  let child;
+  try { child = await launcher.launch(launchOptions); }
+  catch (error) {
+    const message = String(error?.message || error);
+    if (/java|spawn.*enoent|executable.*not found/i.test(message)) {
+      throw new Error('Не удалось найти подходящую Java. Установи Java для своей версии Minecraft и попробуй снова.');
+    }
+    throw error;
+  }
   if (!child) throw new Error('Minecraft не запустился. Проверь Java и лог загрузки.');
   return { pid: child.pid, buildId: build.id };
 });

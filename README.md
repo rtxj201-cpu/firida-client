@@ -8,7 +8,7 @@ Desktop launcher prototype built with Electron, React and Vite.
 2. In this folder run `npm install`.
 3. Run `npm run dev`.
 
-`npm run build` builds the UI. An Electron packaging script has not been added yet.
+`npm run build` builds the UI. `npm run dist:win` creates a local Windows installer. Pushing a `v*` tag starts GitHub Actions, builds the NSIS installer and publishes the installer plus updater metadata to GitHub Releases.
 
 ## Current scope
 

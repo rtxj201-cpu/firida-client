@@ -10,6 +10,8 @@ Desktop launcher prototype built with Electron, React and Vite.
 
 `npm run build` builds the UI. `npm run dist:win` creates a local Windows installer. To publish a release, bump the app version and push the changes to a `release/*` branch. GitHub Actions creates the matching version tag, builds the NSIS installer and publishes the installer plus updater metadata to GitHub Releases.
 
+Version 0.1.2 serves the production UI through a local loopback HTTP server so Chromium can load Vite's module assets reliably from the packaged app.
+
 ## Current scope
 
 - Launcher screens for home, versions, memory and local nickname.

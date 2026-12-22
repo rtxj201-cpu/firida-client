@@ -5,6 +5,7 @@ plugins {
 version = '1.0.0'
 group = 'dev.firida'
 base { archivesName = 'firida-visuals-1.21.11-fabric' }
+repositories { maven { url = 'https://maven.fabricmc.net/' }; mavenCentral() }
 dependencies {
     minecraft 'com.mojang:minecraft:1.21.11'
     mappings 'net.fabricmc:yarn:1.21.11+build.4:v2'

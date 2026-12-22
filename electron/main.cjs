@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, shell } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const http = require('node:http');
@@ -51,6 +51,8 @@ app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => { assetServer?.close(); if (process.platform !== 'darwin') app.quit(); });
 ipcMain.handle('firida:install-update', () => autoUpdater.quitAndInstall());
+ipcMain.handle('firida:open-discord', () => shell.openExternal('https://discord.gg/66X9HbQf2S'));
+ipcMain.handle('firida:get-version', () => app.getVersion());
 const launcherRoot = () => path.join(app.getPath('appData'), 'FiridaClient');
 const buildsPath = () => path.join(app.getPath('userData'), 'builds.json');
 const instancePath = (id) => path.join(launcherRoot(), 'instances', id);

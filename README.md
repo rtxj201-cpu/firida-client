@@ -12,6 +12,8 @@ Desktop launcher prototype built with Electron, React and Vite.
 
 Version 0.1.2 serves the production UI through a local loopback HTTP server so Chromium can load Vite's module assets reliably from the packaged app.
 
+The 0.1.2 release also records renderer load failures in `%APPDATA%/firida-client/firida-startup.log`.
+
 ## Current scope
 
 - Launcher screens for home, versions, memory and local nickname.

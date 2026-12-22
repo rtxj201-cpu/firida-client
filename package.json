@@ -1,6 +1,6 @@
 {
   "name": "firida-client",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Firida Client Minecraft launcher",
   "main": "electron/main.cjs",
@@ -8,9 +8,10 @@
     "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
     "build": "vite build",
     "start": "electron .",
-    "dist:win": "npm run build && electron-builder --win nsis"
+    "dist:win": "npm run build && electron-builder --win nsis --publish never"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "lucide-react": "^0.468.0",
     "minecraft-launcher-core": "^3.18.2",
     "react": "^19.0.0",
@@ -27,10 +28,39 @@
   "build": {
     "appId": "com.firida.client",
     "productName": "Firida Client",
-    "directories": { "output": "dist-win" },
-    "files": ["dist/**/*", "electron/**/*", "package.json"],
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "Firida-Client-Setup-${version}.${ext}" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true }
+    "directories": {
+      "output": "dist-win"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Firida-Client-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "rtxj201-cpu",
+        "repo": "firida-client",
+        "releaseType": "release"
+      }
+    ]
   }
 }
 

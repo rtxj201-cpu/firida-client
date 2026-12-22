@@ -33,7 +33,7 @@ jobs:
       - name: Set up Gradle for Firida Visuals
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.14.3'
+          gradle-version: '9.2.0'
       - name: Build Firida Visuals Fabric mod
         run: gradle -p firida-visuals build
       - name: Create version tag

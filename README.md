@@ -10,9 +10,9 @@ Desktop launcher prototype built with Electron, React and Vite.
 
 `npm run build` builds the UI. `npm run dist:win` creates a local Windows installer. To publish a release, bump the app version on `main`, then create a `release/*` branch from it. GitHub Actions creates the matching version tag, builds the NSIS installer and publishes the installer plus updater metadata to GitHub Releases.
 
-Version 0.1.2 serves the production UI through a local loopback HTTP server so Chromium can load Vite's module assets reliably from the packaged app.
+Version 0.1.4 serves the production UI through a local loopback HTTP server, packages the compiled renderer assets, and caches Fabric profile metadata for faster repeat launches.
 
-The 0.1.2 release also records renderer load failures in `%APPDATA%/firida-client/firida-startup.log`.
+The 0.1.4 release also records renderer load failures in `%APPDATA%/firida-client/firida-startup.log`.
 
 ## Current scope
 
@@ -24,4 +24,5 @@ The 0.1.2 release also records renderer load failures in `%APPDATA%/firida-clien
 - CurseForge requires API access and is shown as a future integration.
 
 The UI is inspired by the project linked in the request: https://github.com/MiguVT/migurinth/releases/tag/v0.10.27-138
+
 

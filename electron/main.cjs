@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const http = require('node:http');
+const crypto = require('node:crypto');
 const { Client } = require('minecraft-launcher-core');
 const { autoUpdater } = require('electron-updater');
 let win, assetServer;
@@ -49,25 +50,149 @@ app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => { assetServer?.close(); if (process.platform !== 'darwin') app.quit(); });
 ipcMain.handle('firida:install-update', () => autoUpdater.quitAndInstall());
-ipcMain.handle('firida:launch', async (_event, config) => {
+const launcherRoot = () => path.join(app.getPath('appData'), 'FiridaClient');
+const buildsPath = () => path.join(app.getPath('userData'), 'builds.json');
+const instancePath = (id) => path.join(launcherRoot(), 'instances', id);
+async function readBuilds() {
+  try { return JSON.parse(await fs.readFile(buildsPath(), 'utf8')); } catch {
+    const initial = [{ id: crypto.randomUUID(), name: 'Firida 1.21.11', minecraftVersion: '1.21.11', loader: 'vanilla', mods: [], createdAt: Date.now() }];
+    await writeBuilds(initial);
+    return initial;
+  }
+}
+async function writeBuilds(builds) {
+  await fs.mkdir(path.dirname(buildsPath()), { recursive: true });
+  await fs.writeFile(buildsPath(), JSON.stringify(builds, null, 2), 'utf8');
+}
+async function getBuild(id) {
+  const builds = await readBuilds();
+  const build = builds.find((item) => item.id === id);
+  if (!build) throw new Error('Сборка не найдена.');
+  return { builds, build };
+}
+function cleanFileName(value) {
+  const file = path.basename(String(value || 'mod.jar')).replace(/[^a-zA-Z0-9._-]/g, '_');
+  if (!file.toLowerCase().endsWith('.jar')) throw new Error('Файл мода должен иметь формат .jar.');
+  return file;
+}
+ipcMain.handle('firida:get-builds', async () => readBuilds());
+ipcMain.handle('firida:create-build', async (_event, input) => {
+  const name = String(input.name || '').trim().slice(0, 32);
+  const minecraftVersion = String(input.minecraftVersion || '');
+  const loader = String(input.loader || 'fabric').toLowerCase();
+  if (name.length < 2) throw new Error('Название сборки должно быть не короче 2 символов.');
+  if (!/^\d+\.\d+(?:\.\d+)?$/.test(minecraftVersion)) throw new Error('Выбери корректную версию Minecraft.');
+  if (!['vanilla', 'fabric', 'forge'].includes(loader)) throw new Error('Неизвестный загрузчик.');
+  const builds = await readBuilds();
+  const build = { id: crypto.randomUUID(), name, minecraftVersion, loader, mods: [], createdAt: Date.now() };
+  builds.unshift(build);
+  await writeBuilds(builds);
+  await fs.mkdir(path.join(instancePath(build.id), 'mods'), { recursive: true });
+  return builds;
+});
+ipcMain.handle('firida:delete-build', async (_event, id) => {
+  let builds = await readBuilds();
+  if (builds.length < 2) throw new Error('Оставь хотя бы одну сборку.');
+  const build = builds.find((item) => item.id === id);
+  if (!build) throw new Error('Сборка не найдена.');
+  builds = builds.filter((item) => item.id !== id);
+  await writeBuilds(builds);
+  await fs.rm(instancePath(id), { recursive: true, force: true });
+  return builds;
+});
+ipcMain.handle('firida:add-mod', async (_event, { buildId, mod, file }) => {
+  const { builds, build } = await getBuild(buildId);
+  const url = new URL(file.url);
+  if (url.protocol !== 'https:' || !['cdn.modrinth.com', 'modrinth.com'].includes(url.hostname)) throw new Error('Недопустимый источник файла.');
+  const filename = cleanFileName(file.name);
+  if (build.mods.some((entry) => entry.projectId === mod.project_id)) return builds;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Не удалось скачать мод.');
+  const folder = path.join(instancePath(buildId), 'mods');
+  await fs.mkdir(folder, { recursive: true });
+  await fs.writeFile(path.join(folder, filename), Buffer.from(await response.arrayBuffer()));
+  build.mods.push({ projectId: mod.project_id, slug: mod.slug, title: mod.title, author: mod.author, fileName: filename, enabled: true, version: file.versionNumber || '' });
+  await writeBuilds(builds);
+  return builds;
+});
+ipcMain.handle('firida:set-mod-enabled', async (_event, { buildId, fileName, enabled }) => {
+  const { builds, build } = await getBuild(buildId);
+  const mod = build.mods.find((entry) => entry.fileName === fileName);
+  if (!mod) throw new Error('Мод не найден в этой сборке.');
+  const fromDir = path.join(instancePath(buildId), mod.enabled ? 'mods' : 'mods-disabled');
+  const toDir = path.join(instancePath(buildId), enabled ? 'mods' : 'mods-disabled');
+  if (mod.enabled !== Boolean(enabled)) {
+    await fs.mkdir(toDir, { recursive: true });
+    try { await fs.rename(path.join(fromDir, mod.fileName), path.join(toDir, mod.fileName)); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+  }
+  mod.enabled = Boolean(enabled);
+  await writeBuilds(builds);
+  return builds;
+});
+ipcMain.handle('firida:remove-mod', async (_event, { buildId, fileName }) => {
+  const { builds, build } = await getBuild(buildId);
+  const mod = build.mods.find((entry) => entry.fileName === fileName);
+  if (!mod) return builds;
+  for (const folder of ['mods', 'mods-disabled']) await fs.rm(path.join(instancePath(buildId), folder, mod.fileName), { force: true });
+  build.mods = build.mods.filter((entry) => entry.fileName !== fileName);
+  await writeBuilds(builds);
+  return builds;
+});
+async function fetchJson(url) {
+  const response = await fetch(url, { headers: { 'User-Agent': `FiridaClient/${app.getVersion()}` } });
+  if (!response.ok) throw new Error(`Не удалось загрузить данные (${response.status}).`);
+  return response.json();
+}
+async function prepareFabric(build) {
+  const base = `https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(build.minecraftVersion)}`;
+  const loaders = await fetchJson(base);
+  const chosen = loaders.find((entry) => entry.loader?.stable) || loaders[0];
+  if (!chosen) throw new Error(`Fabric пока не поддерживает Minecraft ${build.minecraftVersion}.`);
+  const profile = await fetchJson(`${base}/${encodeURIComponent(chosen.loader.version)}/profile/json`);
+  const manifest = await fetchJson('https://launchermeta.mojang.com/mc/game/version_manifest.json');
+  const vanilla = manifest.versions.find((entry) => entry.id === build.minecraftVersion);
+  if (!vanilla) throw new Error(`Версия Minecraft ${build.minecraftVersion} не найдена.`);
+  const vanillaProfile = await fetchJson(vanilla.url);
+  const versionDir = path.join(launcherRoot(), 'versions', profile.id);
+  await fs.mkdir(versionDir, { recursive: true });
+  await fs.writeFile(path.join(versionDir, `${profile.id}.json`), JSON.stringify(profile, null, 2));
+  await fs.writeFile(path.join(versionDir, `${build.minecraftVersion}.json`), JSON.stringify(vanillaProfile, null, 2));
+  return profile.id;
+}
+async function prepareForge(build) {
+  const promos = await fetchJson('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json');
+  const version = promos.promos?.[`${build.minecraftVersion}-recommended`] || promos.promos?.[`${build.minecraftVersion}-latest`];
+  if (!version) throw new Error(`Forge пока не поддерживает Minecraft ${build.minecraftVersion}.`);
+  const fileName = `forge-${build.minecraftVersion}-${version}-installer.jar`;
+  const installerPath = path.join(launcherRoot(), 'installers', fileName);
+  try { await fs.access(installerPath); } catch {
+    const response = await fetch(`https://maven.minecraftforge.net/net/minecraftforge/forge/${build.minecraftVersion}-${version}/${fileName}`);
+    if (!response.ok) throw new Error('Не удалось загрузить установщик Forge.');
+    await fs.mkdir(path.dirname(installerPath), { recursive: true });
+    await fs.writeFile(installerPath, Buffer.from(await response.arrayBuffer()));
+  }
+  return installerPath;
+}
+ipcMain.handle('firida:launch', async (_event, { buildId, username, ram }) => {
+  const { build } = await getBuild(buildId);
+  const nick = String(username || '').trim();
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(nick)) throw new Error('Ник должен содержать 3–16 латинских букв, цифр или _.');
+  const gameDirectory = instancePath(build.id);
+  await fs.mkdir(path.join(gameDirectory, 'mods'), { recursive: true });
   const launcher = new Client();
   launcher.on('debug', (line) => win?.webContents.send('firida:log', String(line)));
   launcher.on('progress', (progress) => win?.webContents.send('firida:progress', progress));
   launcher.on('data', (line) => win?.webContents.send('firida:log', String(line)));
-  const username = String(config.username || '').trim();
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) throw new Error('Ник должен содержать 3–16 латинских букв, цифр или _.');
-  await launcher.launch({ authorization: { access_token: '0', client_token: 'firida-offline', uuid: '', name: username }, root: path.join(app.getPath('appData'), 'FiridaClient'), version: { number: config.version || '1.21.11', type: 'release' }, memory: { min: '2G', max: `${Math.max(2, Number(config.ram) || 4)}G` } });
-  return true;
+  let launchOptions = { authorization: { access_token: '0', client_token: 'firida-offline', uuid: '', name: nick }, root: launcherRoot(), version: { number: build.minecraftVersion, type: 'release' }, memory: { min: '2G', max: `${Math.max(2, Number(ram) || 4)}G` }, overrides: { gameDirectory, detached: true } };
+  if (build.loader === 'fabric') launchOptions.version.custom = await prepareFabric(build);
+  if (build.loader === 'forge') launchOptions.forge = await prepareForge(build);
+  const child = await launcher.launch(launchOptions);
+  if (!child) throw new Error('Minecraft не запустился. Проверь Java и лог загрузки.');
+  return { pid: child.pid, buildId: build.id };
 });
-ipcMain.handle('firida:install-mod', async (_event, file) => {
-  const url = new URL(file.url);
-  if (url.protocol !== 'https:' || !['cdn.modrinth.com', 'modrinth.com'].includes(url.hostname)) throw new Error('Недопустимый источник файла.');
-  const filename = path.basename(String(file.name || 'mod.jar')).replace(/[^a-zA-Z0-9._-]/g, '_');
-  const folder = path.join(app.getPath('appData'), 'FiridaClient', 'mods');
-  await fs.mkdir(folder, { recursive: true });
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Не удалось скачать мод.');
-  await fs.writeFile(path.join(folder, filename), Buffer.from(await response.arrayBuffer()));
-  return filename;
+ipcMain.handle('firida:get-release-notes', async () => {
+  const release = await fetchJson('https://api.github.com/repos/rtxj201-cpu/firida-client/releases/latest');
+  return { version: release.tag_name, name: release.name, body: release.body || 'Исправления и улучшения Firida Client.', url: release.html_url };
 });
+
 

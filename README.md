@@ -10,7 +10,7 @@ Desktop launcher prototype built with Electron, React and Vite.
 
 `npm run build` builds the UI. `npm run dist:win` creates a local Windows installer. To publish a release, bump the app version on `main`, then create a `release/*` branch from it. GitHub Actions creates the matching version tag, builds the NSIS installer and publishes the installer plus updater metadata to GitHub Releases.
 
-Version 0.1.6 refreshes the dark interface with rounded controls, cards and subtle animations, and preserves the update version while download progress changes.
+Version 0.1.7 adds four saved visual themes, a glass-inspired interface, and an About page with a Discord link.
 
 Renderer load failures are recorded in `%APPDATA%/firida-client/firida-startup.log`.
 
@@ -24,6 +24,7 @@ Renderer load failures are recorded in `%APPDATA%/firida-client/firida-startup.l
 - CurseForge requires API access and is shown as a future integration.
 
 The UI is inspired by the project linked in the request: https://github.com/MiguVT/migurinth/releases/tag/v0.10.27-138
+
 
 
 

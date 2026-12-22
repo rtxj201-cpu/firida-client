@@ -25,6 +25,17 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Set up Java 21 for Firida Visuals
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle for Firida Visuals
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Build Firida Visuals Fabric mod
+        run: gradle -p firida-visuals build
       - name: Create version tag
         uses: actions/github-script@v7
         with:
@@ -53,7 +64,9 @@ jobs:
           if (!(Test-Path $installer) -or !(Test-Path $blockmap) -or !(Test-Path 'dist-win/latest.yml')) {
             throw 'Installer, blockmap, or latest.yml was not generated.'
           }
-          gh release upload "v$version" $installer $blockmap 'dist-win/latest.yml' --clobber
+          $visuals = 'firida-visuals/build/libs/firida-visuals-1.21.11-fabric-1.0.0.jar'
+          if (!(Test-Path $visuals)) { throw 'Firida Visuals Fabric jar was not generated.' }
+          gh release upload "v$version" $installer $blockmap 'dist-win/latest.yml' $visuals --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -16,10 +16,11 @@ The 0.1.2 release also records renderer load failures in `%APPDATA%/firida-clien
 
 ## Current scope
 
-- Launcher screens for home, versions, memory and local nickname.
-- Version list includes Minecraft 1.21.11 and selected older releases.
-- Modrinth search and downloading compatible mod files to `%APPDATA%/FiridaClient/mods`.
-- Game start uses Minecraft Launcher Core with an offline profile. Online Microsoft authentication and a mod loader (Fabric/Forge/NeoForge) are not integrated yet, so downloaded mods are not loaded by the current launch flow.
+- Named Minecraft builds with independent game folders, selected version and Vanilla, Fabric, or Forge loader.
+- Modrinth search and per-build mod management. New mods are enabled by default; disabled mods are kept outside the active `mods` folder.
+- Snowfall in the launcher, configurable from Settings or the sidebar.
+- GitHub release checks with changelog and restart-to-install update flow.
+- Game start uses Minecraft Launcher Core with a local offline profile. Online Microsoft authentication is not integrated yet.
 - CurseForge requires API access and is shown as a future integration.
 
 The UI is inspired by the project linked in the request: https://github.com/MiguVT/migurinth/releases/tag/v0.10.27-138

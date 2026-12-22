@@ -1,11 +1,6 @@
 name: Build and publish Firida release
 
 on:
-  push:
-    branches:
-      - 'release/**'
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions:

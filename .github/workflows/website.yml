@@ -1,0 +1,54 @@
+name: Publish Firida website
+
+on:
+  push:
+    branches:
+      - website
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out website source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Restore screenshot asset
+        run: base64 --decode firida-screen-home.b64 > firida-screen-home.png
+      - name: Build website and launcher assets
+        run: npm run build
+      - name: Prepare website root
+        run: |
+          mkdir -p website-output/assets
+          cp dist/site.html website-output/index.html
+          cp dist/assets/* website-output/assets/
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload website artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: website-output
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
+

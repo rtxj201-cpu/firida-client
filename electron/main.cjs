@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const http = require('node:http');
@@ -29,7 +29,8 @@ async function logLoadFailure(message) {
   try { await fs.appendFile(path.join(app.getPath('userData'), 'firida-startup.log'), `${new Date().toISOString()} ${message}\n`); } catch {}
 }
 function createWindow() {
-  win = new BrowserWindow({ width: 1440, height: 900, minWidth: 1060, minHeight: 700, backgroundColor: '#101010', title: 'Firida Client', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
+  Menu.setApplicationMenu(null);
+  win = new BrowserWindow({ width: 1360, height: 860, minWidth: 850, minHeight: 620, backgroundColor: '#101010', title: 'Firida Client', autoHideMenuBar: true, titleBarStyle: 'hidden', titleBarOverlay: { color: '#101010', symbolColor: '#e8e8e8', height: 38 }, webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false } });
   win.webContents.on('did-fail-load', (_event, code, description, url) => { logLoadFailure(`Load failed (${code}) ${description}: ${url}`); });
   win.webContents.on('render-process-gone', (_event, details) => { logLoadFailure(`Renderer stopped: ${details.reason}`); });
   if (!app.isPackaged) win.loadURL('http://127.0.0.1:5173');
@@ -144,6 +145,13 @@ async function fetchJson(url) {
   return response.json();
 }
 async function prepareFabric(build) {
+  const cacheFile = path.join(launcherRoot(), 'profiles', `fabric-${build.minecraftVersion}.json`);
+  try {
+    const cached = JSON.parse(await fs.readFile(cacheFile, 'utf8'));
+    const profilePath = path.join(launcherRoot(), 'versions', cached.id, `${cached.id}.json`);
+    await fs.access(profilePath);
+    return cached.id;
+  } catch {}
   const base = `https://meta.fabricmc.net/v2/versions/loader/${encodeURIComponent(build.minecraftVersion)}`;
   const loaders = await fetchJson(base);
   const chosen = loaders.find((entry) => entry.loader?.stable) || loaders[0];
@@ -157,6 +165,8 @@ async function prepareFabric(build) {
   await fs.mkdir(versionDir, { recursive: true });
   await fs.writeFile(path.join(versionDir, `${profile.id}.json`), JSON.stringify(profile, null, 2));
   await fs.writeFile(path.join(versionDir, `${build.minecraftVersion}.json`), JSON.stringify(vanillaProfile, null, 2));
+  await fs.mkdir(path.dirname(cacheFile), { recursive: true });
+  await fs.writeFile(cacheFile, JSON.stringify({ id: profile.id }));
   return profile.id;
 }
 async function prepareForge(build) {

@@ -41,4 +41,17 @@ jobs:
         run: npx electron-builder --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Ensure installer and updater files are attached to the release
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $installer = "dist-win/Firida-Client-Setup-$version.exe"
+          $blockmap = "$installer.blockmap"
+          if (!(Test-Path $installer) -or !(Test-Path $blockmap) -or !(Test-Path 'dist-win/latest.yml')) {
+            throw 'Installer, blockmap, or latest.yml was not generated.'
+          }
+          gh release upload "v$version" $installer $blockmap 'dist-win/latest.yml' --clobber
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

@@ -1,6 +1,8 @@
-# Firida Client 0.1.6
+# Firida Client 0.1.7
 
-- Added a consistent rounded visual system across launcher pages, cards, fields and buttons.
-- Added subtle page, modal, hover, progress and ambient scene animations with reduced-motion support.
-- Preserved the detected update version while the download progress changes.
+- Added four instant, persistent themes: Liquid Glass, Pixel, Dynamic Light, and Milida Style.
+- Added an About section with the Firida Launcher name and Roman Kovalenko attribution.
+- Added a Discord-branded button that opens the invite in the system browser through Electron.
+- Displayed the installed app version dynamically in the sidebar.
+- Preserved the update version label while download progress changes.
 

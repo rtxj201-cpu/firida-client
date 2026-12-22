@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 10889)
-Total output lines: 379
-
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -318,7 +315,21 @@ function App() {
       <div className="sidebar-bottom">
         <button className="snow-control" onClick={() => setSnow((value) => !value)}><Snowflake size={15} /><span>Снег</span><i className={`switch ${snow ? 'on' : ''}`} /></button>
         <div className="profile-mini"><div className="avatar">{nick.slice(0, 1).toUpperCase()}</div><div className="profile-text"><b>{nick}</b><small>Локальный профиль</small></div><button className="icon-btn" onClick={() => setPage('account')} aria-label="Профиль"><ChevronDown size={15} /></button></div>
-        <div className="side-foot"><span className="status-dot…889 tokens truncated…s"><div className="stat"><Cpu size={16} /><div><small>ОПЕРАТИВНАЯ ПАМЯТЬ</small><b>{ram} GB <span>выделено</span></b></div></div><div className="stat"><Blocks size={16} /><div><small>АКТИВНАЯ СБОРКА</small><b>{activeBuild?.mods.filter((mod) => mod.enabled).length || 0} <span>модов включено</span></b></div></div><button className="quick-link" onClick={() => setPage('builds')}>Управлять сборками <ArrowRight size={15} /></button></div>
+        <div className="side-foot"><span className="status-dot" /> Firida Client <span className="build">v{appVersion || '—'}</span></div>
+      </div>
+    </aside>
+
+    <main className="main">
+      <header className="topbar"><div className="crumb">Firida <span>/</span> <b>{nav.find((item) => item[0] === page)?.[1]}</b></div><div className="top-actions">{activeBuild && <button className="version-pill" onClick={() => setPage('builds')}><span className="version-dot" /> {activeBuild.name}<ChevronDown size={14} /></button>}<button className="icon-btn help" title="Список изменений" onClick={openReleaseNotes}><CircleHelp size={17} /></button></div></header>
+      {updateVisible && <section className="update-banner"><div className="update-mark"><ArrowDownToLine size={17} /></div><div className="update-copy"><b>{update.status === 'downloaded' ? `Firida ${update.version} готова` : `Доступна Firida ${update.version}`}</b><small>{update.status === 'downloading' ? `Загружаю обновление · ${update.percent}%` : update.status === 'downloaded' ? 'Установить можно после перезапуска лаунчера.' : 'Посмотри список изменений и обнови лаунчер.'}</small></div>{update.status === 'downloading' ? <div className="update-progress"><i style={{ width: `${update.percent}%` }} /></div> : <><button className="update-notes" onClick={openReleaseNotes}>Что нового</button>{update.status === 'downloaded' && <button className="update-action" onClick={() => window.firida.installUpdate()}>Перезапустить и обновить <ArrowRight size={14} /></button>}</>}</section>}
+
+      {page === 'home' && <section className="content home">
+        <div className="eyebrow"><span /> ТВОЯ ИГРА. ТВОИ ПРАВИЛА.</div><h1>Мир ждёт<br /><em>твоего входа.</em></h1><p className="hero-copy">Выбирай сборку — Firida подготовит остальное.</p>
+        <section className="hero-card"><div className="hero-image"><div className="pixel-sun" /><div className="mountain m1" /><div className="mountain m2" /><div className="mountain m3" /><div className="hero-grid" /><div className="hero-tag"><span className="live-dot" /> ГОТОВ К ИГРЕ</div><SteveCanvas skin={skin} nick={nick} /><div className="hero-word">FIRIDA<span>.</span></div><div className="hero-version">JAVA EDITION&nbsp; / &nbsp;{activeBuild?.minecraftVersion || '1.21.11'}</div></div>
+          <div className="play-row"><div className="selected-game"><div className="mc-icon">▧</div><div><b>{activeBuild?.name || 'Создай первую сборку'}</b><small>{activeBuild ? `Minecraft ${activeBuild.minecraftVersion} · ${loaderNames[activeBuild.loader]} · ${activeBuild.mods.filter((mod) => mod.enabled).length} модов` : 'Выбери версию и загрузчик в новой сборке'}</small></div></div><button className="play-button" onClick={() => activeBuild ? launch(activeBuild) : setShowCreate(true)} disabled={busy}>{busy ? <LoaderCircle className="spin" size={17} /> : <Play size={17} fill="currentColor" />}{busy ? 'ЗАПУСК...' : 'ИГРАТЬ'}<span>↗</span></button></div>
+        </section>
+        {busy && <div className="launch-progress"><LoaderCircle className="spin" size={15} /><span>{progress || 'Запускаю Minecraft в отдельном процессе…'}</span><span className="launch-note">Лаунчер остаётся отзывчивым</span></div>}
+        <div className="quick-stats"><div className="stat"><Cpu size={16} /><div><small>ОПЕРАТИВНАЯ ПАМЯТЬ</small><b>{ram} GB <span>выделено</span></b></div></div><div className="stat"><Blocks size={16} /><div><small>АКТИВНАЯ СБОРКА</small><b>{activeBuild?.mods.filter((mod) => mod.enabled).length || 0} <span>модов включено</span></b></div></div><button className="quick-link" onClick={() => setPage('builds')}>Управлять сборками <ArrowRight size={15} /></button></div>
         <div className="bottom-note"><span>✳</span> Каждая сборка хранит свои миры и моды отдельно.<button onClick={() => setShowCreate(true)}><Plus size={13} /> Новая сборка</button></div>
       </section>}
 
@@ -364,5 +375,4 @@ function App() {
 }
 function versionKey(build) { return build ? `${build.id}:${build.minecraftVersion}:${build.loader}` : ''; }
 createRoot(document.getElementById('root')).render(<App />);
-
 

@@ -2,17 +2,24 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   ArrowDownToLine, ArrowLeft, ArrowRight, Blocks, Check, ChevronDown,
-  CircleHelp, Command, Cpu, Download, ExternalLink, FilePlus2, HardDrive,
+  CircleHelp, Command, Cpu, Download, ExternalLink, FilePlus2, HardDrive, Info,
   LoaderCircle, Monitor, Moon, MoreHorizontal, PackageOpen, Play, Plus,
-  Search, Settings, Snowflake, Sparkles, Trash2, UserRound, X
+  Search, Settings, Snowflake, Sparkles, Trash2, UserRound, X, Palette
 } from 'lucide-react';
 import './style.css';
 import './launcher.css';
+import './themes.css';
 
 const versions = ['1.21.11', '1.21.10', '1.21.8', '1.21.5', '1.21.4', '1.21.1', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.18.2'];
 const loaderNames = { vanilla: 'Vanilla', fabric: 'Fabric', forge: 'Forge' };
 const loaderIcon = { vanilla: 'V', fabric: 'F', forge: 'F' };
 const initialBuildForm = { name: 'Моя сборка', minecraftVersion: '1.21.11', loader: 'fabric' };
+const themes = [
+  { id: 'liquid', name: 'Liquid Glass', caption: 'Матовая глубина и стекло', swatch: 'linear-gradient(135deg,#373b43,#161719 55%,#9fa4af)' },
+  { id: 'pixel', name: 'Pixel', caption: 'Пиксельные блоки и сетка', swatch: 'linear-gradient(90deg,#2b4c32 50%,#182d1e 50%) 0 0/12px 12px' },
+  { id: 'dynamic', name: 'Dynamic Light', caption: 'Мягкое живое освещение', swatch: 'linear-gradient(120deg,#5233a6,#087e83,#b14b89)' },
+  { id: 'milida', name: 'Milida Style', caption: 'Чистые линии и баланс', swatch: 'linear-gradient(135deg,#183734,#20282b 60%,#8aa39b)' }
+];
 
 function Snowfall() {
   const flakes = useMemo(() => Array.from({ length: 42 }, (_, index) => ({
@@ -25,6 +32,10 @@ function LoaderBadge({ loader }) {
   return <span className={`loader-badge ${loader}`}>{loaderIcon[loader]} <span>{loaderNames[loader]}</span></span>;
 }
 
+function DiscordIcon() {
+  return <svg className="discord-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.3 4.37a19.8 19.8 0 0 0-4.88-1.52.08.08 0 0 0-.08.04c-.21.38-.45.87-.61 1.25a18.27 18.27 0 0 0-5.49 0c-.16-.38-.4-.87-.61-1.25a.08.08 0 0 0-.08-.04 19.74 19.74 0 0 0-4.89 1.52.07.07 0 0 0-.03.03C.53 9.05 0 13.58.27 18.06a.08.08 0 0 0 .03.05 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.47-.63.88-1.29 1.23-1.99a.08.08 0 0 0-.04-.11 13.2 13.2 0 0 1-1.89-.93.08.08 0 0 1-.01-.13l.38-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.06 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.59.36-1.23.67-1.89.93a.08.08 0 0 0-.04.11c.36.7.77 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.88 19.88 0 0 0 6-3.03.08.08 0 0 0 .04-.05c.32-5.18-.53-9.67-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 14.34c-1.18 0-2.16-1.08-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Zm7.96 0c-1.18 0-2.16-1.08-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z" /></svg>;
+}
+
 function App() {
   const [page, setPage] = useState('home');
   const [builds, setBuilds] = useState([]);
@@ -32,6 +43,7 @@ function App() {
   const [ram, setRam] = useState(Number(localStorage.firidaRam) || 4);
   const [nick, setNick] = useState(localStorage.firidaNick || 'Player');
   const [snow, setSnow] = useState(localStorage.firidaSnow !== 'false');
+  const [theme, setTheme] = useState(themes.some((item) => item.id === localStorage.firidaTheme) ? localStorage.firidaTheme : 'liquid');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('Популярные');
   const [mods, setMods] = useState([]);
@@ -45,10 +57,12 @@ function App() {
   const [showNotes, setShowNotes] = useState(false);
   const [releaseNotes, setReleaseNotes] = useState(null);
   const [update, setUpdate] = useState(null);
+  const [appVersion, setAppVersion] = useState('');
 
   const activeBuild = builds.find((build) => build.id === activeId) || builds[0];
   useEffect(() => {
     if (!window.firida) return;
+    window.firida.getVersion().then(setAppVersion).catch(() => {});
     window.firida.getBuilds().then((items) => {
       setBuilds(items);
       if (!items.some((item) => item.id === activeId) && items[0]) setActiveId(items[0].id);
@@ -63,7 +77,7 @@ function App() {
       }
     });
   }, []);
-  useEffect(() => { localStorage.firidaActiveBuild = activeId; localStorage.firidaRam = ram; localStorage.firidaNick = nick; localStorage.firidaSnow = String(snow); }, [activeId, ram, nick, snow]);
+  useEffect(() => { localStorage.firidaActiveBuild = activeId; localStorage.firidaRam = ram; localStorage.firidaNick = nick; localStorage.firidaSnow = String(snow); localStorage.firidaTheme = theme; }, [activeId, ram, nick, snow, theme]);
   useEffect(() => {
     if (page !== 'mods' || !activeBuild) return;
     let cancelled = false;
@@ -135,11 +149,15 @@ function App() {
     catch { if (!releaseNotes) setReleaseNotes({ version: '', body: 'Не удалось загрузить список изменений.' }); }
     setShowNotes(true);
   }
+  async function openDiscord() {
+    try { await window.firida.openDiscord(); }
+    catch { setNotice('Не удалось открыть Discord. Попробуй ещё раз.'); }
+  }
 
-  const nav = [['home', 'Главная', Command], ['builds', 'Мои сборки', PackageOpen], ['mods', 'Каталог модов', Blocks], ['settings', 'Настройки', Settings], ['account', 'Аккаунт', UserRound]];
+  const nav = [['home', 'Главная', Command], ['builds', 'Мои сборки', PackageOpen], ['mods', 'Каталог модов', Blocks], ['settings', 'Настройки', Settings], ['account', 'Аккаунт', UserRound], ['about', 'О нас', Info]];
   const updateVisible = update && ['available', 'downloading', 'downloaded'].includes(update.status);
 
-  return <div className="app">
+  return <div className="app" data-theme={theme}>
     {snow && <Snowfall />}
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">F<span>.</span></div><div><b>FIRIDA</b><small>CLIENT</small></div></div>
@@ -148,7 +166,7 @@ function App() {
       <div className="sidebar-bottom">
         <button className="snow-control" onClick={() => setSnow((value) => !value)}><Snowflake size={15} /><span>Снег</span><i className={`switch ${snow ? 'on' : ''}`} /></button>
         <div className="profile-mini"><div className="avatar">{nick.slice(0, 1).toUpperCase()}</div><div className="profile-text"><b>{nick}</b><small>Локальный профиль</small></div><button className="icon-btn" onClick={() => setPage('account')} aria-label="Профиль"><ChevronDown size={15} /></button></div>
-        <div className="side-foot"><span className="status-dot" /> Firida Client <span className="build">v0.1.3</span></div>
+        <div className="side-foot"><span className="status-dot" /> Firida Client <span className="build">v{appVersion || '—'}</span></div>
       </div>
     </aside>
 
@@ -185,6 +203,10 @@ function App() {
       </section>}
 
       {page === 'settings' && <section className="content subpage"><div className="page-head"><div><div className="eyebrow">ПОД СЕБЯ</div><h2>Настройки <em>лаунчера</em></h2><p>Настрой запуск и внешний вид Firida.</p></div></div><div className="settings-layout"><section className="settings-card"><div className="setting-title"><div className="setting-icon"><Cpu size={17} /></div><div><b>Оперативная память</b><small>Выделить игре для запуска</small></div></div><label className="field-label" htmlFor="ram">ПАМЯТЬ ДЛЯ MINECRAFT</label><div className="ram-select"><input id="ram" type="range" min="2" max="16" step="1" value={ram} onChange={(event) => setRam(+event.target.value)} style={{ '--progress': `${((ram - 2) / 14) * 100}%` }} /><strong>{ram} GB</strong></div><div className="range-labels"><span>2 GB</span><span>16 GB</span></div><div className="setting-hint"><HardDrive size={13} /> Оставь системе не менее 4 GB.</div></section><section className="settings-card"><div className="setting-title"><div className="setting-icon"><Snowflake size={17} /></div><div><b>Снег в лаунчере</b><small>Можно включить или отключить в любой момент</small></div></div><button className="setting-toggle-row" onClick={() => setSnow((value) => !value)}><span>{snow ? 'Снег включён' : 'Снег выключен'}</span><i className={`switch ${snow ? 'on' : ''}`} /></button><div className="setting-hint">Снег влияет только на интерфейс лаунчера.</div></section><section className="settings-card wide"><div className="setting-title"><div className="setting-icon"><Monitor size={17} /></div><div><b>Игровые каталоги</b><small>Каждая сборка хранит моды, миры и настройки отдельно</small></div></div><div className="path-box">%APPDATA%\FiridaClient\instances <span>Отдельная папка для каждой сборки</span></div></section></div></section>}
+
+      {page === 'settings' && <section className="content theme-page"><div className="theme-section-head"><div className="theme-section-icon"><Palette size={18} /></div><div><div className="eyebrow">ВНЕШНИЙ ВИД</div><h3>Выбери свою тему</h3><p>Изменения применяются сразу и сохраняются на этом компьютере.</p></div></div><div className="theme-grid" role="radiogroup" aria-label="Тема оформления">{themes.map((item) => <button key={item.id} className={`theme-card ${theme === item.id ? 'selected' : ''}`} role="radio" aria-checked={theme === item.id} onClick={() => setTheme(item.id)}><span className="theme-preview" style={{ background: item.swatch }}><i /><i /><i /></span><span className="theme-card-copy"><b>{item.name}</b><small>{item.caption}</small></span><span className="theme-check">{theme === item.id ? <Check size={14} /> : null}</span></button>)}</div></section>}
+
+      {page === 'about' && <section className="content subpage about-page"><div className="about-orbit" aria-hidden="true"><span /><span /><span /></div><div className="about-card"><div className="about-mark">F<span>.</span></div><div className="eyebrow">СОЗДАНО ДЛЯ ТВОЕЙ ИГРЫ</div><h2>Firida <em>Launcher</em></h2><p className="about-description">Один аккуратный дом для твоих версий, модов и миров Minecraft.</p><div className="about-meta"><div><small>АВТОР И РАЗРАБОТЧИК</small><b>Roman Kovalenko</b></div><div><small>ПРОЕКТ</small><b>Firida Client</b></div></div><button className="discord-button" onClick={openDiscord}><DiscordIcon /><span>Наш Discord</span><ArrowRight size={16} /></button><div className="about-foot"><Sparkles size={14} /> Сделано с вниманием к деталям.</div></div></section>}
 
       {page === 'account' && <section className="content subpage"><div className="page-head"><div><div className="eyebrow">ТВОЙ ПРОФИЛЬ</div><h2>Игровой <em>аккаунт</em></h2><p>Ник локального профиля Firida Client.</p></div></div><div className="settings-card account-card"><div className="account-avatar">{nick.slice(0, 1).toUpperCase()}</div><div className="account-fields"><label className="field-label" htmlFor="nickname">ИГРОВОЙ НИК</label><input id="nickname" className="nick-input" value={nick} maxLength="16" onChange={(event) => setNick(event.target.value.replace(/[^A-Za-z0-9_]/g, ''))} /><div className="setting-hint">3–16 символов · латинские буквы, цифры и подчёркивание</div><div className="offline-badge"><span className="status-dot" /> Локальный профиль</div><div className="auth-info">Для серверов, требующих лицензионный аккаунт, понадобится Microsoft-вход.</div></div></div></section>}
     </main>

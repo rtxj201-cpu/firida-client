@@ -12,7 +12,7 @@ import './launcher.css';
 const versions = ['1.21.11', '1.21.10', '1.21.8', '1.21.5', '1.21.4', '1.21.1', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.18.2'];
 const loaderNames = { vanilla: 'Vanilla', fabric: 'Fabric', forge: 'Forge' };
 const loaderIcon = { vanilla: 'V', fabric: 'F', forge: 'F' };
-const initialBuildForm = { name: '', minecraftVersion: '1.21.11', loader: 'fabric' };
+const initialBuildForm = { name: 'Моя сборка', minecraftVersion: '1.21.11', loader: 'fabric' };
 
 function Snowfall() {
   const flakes = useMemo(() => Array.from({ length: 42 }, (_, index) => ({
@@ -40,6 +40,7 @@ function App() {
   const [progress, setProgress] = useState('');
   const [notice, setNotice] = useState('');
   const [form, setForm] = useState(initialBuildForm);
+  const [formNameError, setFormNameError] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [releaseNotes, setReleaseNotes] = useState(null);
@@ -83,6 +84,11 @@ function App() {
 
   async function createBuild(event) {
     event.preventDefault();
+    if (form.name.trim().length < 2) {
+      setFormNameError('Укажи название сборки — хотя бы 2 символа.');
+      return;
+    }
+    setFormNameError('');
     try {
       const next = await window.firida.createBuild(form);
       setBuilds(next); setActiveId(next[0].id); setShowCreate(false); setForm(initialBuildForm); setPage('builds'); setNotice(`Сборка «${next[0].name}» создана.`);
@@ -183,7 +189,7 @@ function App() {
       {page === 'account' && <section className="content subpage"><div className="page-head"><div><div className="eyebrow">ТВОЙ ПРОФИЛЬ</div><h2>Игровой <em>аккаунт</em></h2><p>Ник локального профиля Firida Client.</p></div></div><div className="settings-card account-card"><div className="account-avatar">{nick.slice(0, 1).toUpperCase()}</div><div className="account-fields"><label className="field-label" htmlFor="nickname">ИГРОВОЙ НИК</label><input id="nickname" className="nick-input" value={nick} maxLength="16" onChange={(event) => setNick(event.target.value.replace(/[^A-Za-z0-9_]/g, ''))} /><div className="setting-hint">3–16 символов · латинские буквы, цифры и подчёркивание</div><div className="offline-badge"><span className="status-dot" /> Локальный профиль</div><div className="auth-info">Для серверов, требующих лицензионный аккаунт, понадобится Microsoft-вход.</div></div></div></section>}
     </main>
 
-    {showCreate && <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false); }}><form className="create-modal" onSubmit={createBuild}><div className="modal-head"><div><div className="eyebrow">НОВЫЙ ПРОФИЛЬ</div><h3>Создать <em>сборку</em></h3></div><button type="button" className="icon-btn" onClick={() => setShowCreate(false)} aria-label="Закрыть"><X size={18} /></button></div><label className="field-label" htmlFor="build-name">НАЗВАНИЕ СБОРКИ</label><input id="build-name" className="nick-input" maxLength="32" placeholder="Например, Выживание с модами" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required minLength="2" /><div className="form-row"><div><label className="field-label" htmlFor="build-version">ВЕРСИЯ MINECRAFT</label><select id="build-version" value={form.minecraftVersion} onChange={(event) => setForm({ ...form, minecraftVersion: event.target.value })}>{versions.map((version) => <option key={version}>{version}</option>)}</select></div><div><label className="field-label" htmlFor="build-loader">ЗАГРУЗЧИК</label><select id="build-loader" value={form.loader} onChange={(event) => setForm({ ...form, loader: event.target.value })}><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="vanilla">Vanilla без модов</option></select></div></div><div className="loader-explain"><Sparkles size={15} /><span>Для разных загрузчиков и версий создай отдельные сборки. Моды не будут смешиваться.</span></div><button className="modal-submit" type="submit"><FilePlus2 size={16} /> Создать сборку <ArrowRight size={15} /></button></form></div>}
+    {showCreate && <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowCreate(false); }}><form className="create-modal" onSubmit={createBuild} noValidate><div className="modal-head"><div><div className="eyebrow">НОВЫЙ ПРОФИЛЬ</div><h3>Создать <em>сборку</em></h3></div><button type="button" className="icon-btn" onClick={() => setShowCreate(false)} aria-label="Закрыть"><X size={18} /></button></div><label className="field-label" htmlFor="build-name">НАЗВАНИЕ СБОРКИ</label><input id="build-name" className={`nick-input ${formNameError ? 'invalid' : ''}`} maxLength="32" placeholder="Например, Выживание с модами" value={form.name} onChange={(event) => { setForm({ ...form, name: event.target.value }); if (event.target.value.trim().length >= 2) setFormNameError(''); }} aria-invalid={Boolean(formNameError)} aria-describedby={formNameError ? 'build-name-error' : undefined} /><div className="form-error-slot">{formNameError && <span id="build-name-error" className="form-error" role="alert">{formNameError}</span>}</div><div className="form-row"><div><label className="field-label" htmlFor="build-version">ВЕРСИЯ MINECRAFT</label><select id="build-version" value={form.minecraftVersion} onChange={(event) => setForm({ ...form, minecraftVersion: event.target.value })}>{versions.map((version) => <option key={version}>{version}</option>)}</select></div><div><label className="field-label" htmlFor="build-loader">ЗАГРУЗЧИК</label><select id="build-loader" value={form.loader} onChange={(event) => setForm({ ...form, loader: event.target.value })}><option value="fabric">Fabric</option><option value="forge">Forge</option><option value="vanilla">Vanilla без модов</option></select></div></div><div className="loader-explain"><Sparkles size={15} /><span>Для разных загрузчиков и версий создай отдельные сборки. Моды не будут смешиваться.</span></div><button className="modal-submit" type="submit"><FilePlus2 size={16} /> Создать сборку <ArrowRight size={15} /></button></form></div>}
 
     {showNotes && <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowNotes(false); }}><div className="notes-modal"><div className="modal-head"><div><div className="eyebrow">FIRIDA CLIENT {releaseNotes?.version || ''}</div><h3>Что <em>нового</em></h3></div><button className="icon-btn" onClick={() => setShowNotes(false)} aria-label="Закрыть"><X size={18} /></button></div><p className="release-body">{releaseNotes?.body || 'Загружаю список изменений…'}</p>{update?.status === 'downloaded' && <button className="modal-submit" onClick={() => window.firida.installUpdate()}><ArrowDownToLine size={16} /> Установить и перезапустить</button>}</div></div>}
 

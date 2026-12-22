@@ -1,6 +1,7 @@
 package dev.firida.visuals;
 
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 import java.util.List;
@@ -42,8 +43,9 @@ public final class FiridaVisualsScreen extends Screen {
         c.drawTextWithShadow(textRenderer, Text.literal("Нажми Escape, чтобы закрыть меню"), left + 24, top + 305, 0xFF858891);
         super.render(c, mouseX, mouseY, delta);
     }
-    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    @Override public boolean mouseClicked(Click click, boolean doubled) {
         int left = (width - 520) / 2, top = (height - 330) / 2;
+        double mouseX = click.x(), mouseY = click.y();
         if (mouseX >= left + 24 && mouseX <= left + 190 && mouseY >= top + 73 && mouseY <= top + 218) { selectedTab = Math.max(0, Math.min(3, (int) ((mouseY - (top + 73)) / 36))); return true; }
         if (mouseX >= left + 205 && mouseX <= left + 500 && mouseY >= top + 78 && mouseY <= top + 210) {
             int row = Math.max(0, (int) ((mouseY - (top + 80)) / 54));
@@ -53,7 +55,7 @@ public final class FiridaVisualsScreen extends Screen {
             if (selectedTab == 3) { if (row == 0) VisualConfig.accent = nextColor(VisualConfig.accent); else VisualConfig.sky = nextColor(VisualConfig.sky); }
             VisualConfig.save(); return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
     private int nextColor(int color) { for (int i = 0; i < COLORS.length; i++) if (COLORS[i] == color) return COLORS[(i + 1) % COLORS.length]; return COLORS[0]; }
 }

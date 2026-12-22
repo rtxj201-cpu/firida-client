@@ -37,7 +37,7 @@ jobs:
               if (error.status !== 404) throw error;
               await github.rest.git.createRef({ owner: context.repo.owner, repo: context.repo.repo, ref: `refs/tags/${tag}`, sha: context.sha });
             }
-      - name: Build and publish installer and updater metadata
+      - name: Build renderer assets\n        run: npm run build\n      - name: Build and publish installer and updater metadata
         run: npx electron-builder --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,4 +54,5 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 

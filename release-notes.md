@@ -1,5 +1,6 @@
-# Firida Client 0.1.5
+# Firida Client 0.1.6
 
-- Pre-fills the new build name so a build can be created right away.
-- Replaces the browser validation bubble with a clear inline name error.
+- Added a consistent rounded visual system across launcher pages, cards, fields and buttons.
+- Added subtle page, modal, hover, progress and ambient scene animations with reduced-motion support.
+- Preserved the detected update version while the download progress changes.
 

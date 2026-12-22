@@ -57,7 +57,7 @@ function App() {
       if (value.total > 0) setProgress(`${value.type || 'Загрузка'} · ${Math.round((value.task / value.total) * 100)}%`);
     });
     window.firida.onUpdateStatus((status) => {
-      setUpdate(status);
+      setUpdate((previous) => ({ ...previous, ...status, version: status.version || previous?.version }));
       if (status.status === 'available' || status.status === 'downloaded') {
         window.firida.getReleaseNotes().then(setReleaseNotes).catch(() => setReleaseNotes({ version: status.version, body: 'Новое обновление Firida Client готово.' }));
       }

@@ -1,7 +1,5 @@
-# Firida Client 0.1.4
+# Firida Client 0.1.5
 
-- Fixed the packaged app loading the Vite development entry instead of the compiled interface.
-- Improved the window frame and compact layout across smaller desktop sizes.
-- Cached Fabric profile metadata so later launches avoid waiting on metadata servers.
-- Fixed the release workflow to compile renderer assets before packaging the installer.
+- Pre-fills the new build name so a build can be created right away.
+- Replaces the browser validation bubble with a clear inline name error.
 

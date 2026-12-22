@@ -51,21 +51,23 @@ jobs:
       # Package the compiled React entry rather than the Vite development shell.
       - name: Build renderer assets
         run: npm run build
-      - name: Build and publish installer and updater metadata
-        run: npx electron-builder --win nsis --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build installer and updater metadata
+        run: npx electron-builder --win nsis --publish never
       - name: Ensure installer and updater files are attached to the release
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $installer = "dist-win/Firida-Client-Setup-$version.exe"
           $blockmap = "$installer.blockmap"
-          if (!(Test-Path $installer) -or !(Test-Path $blockmap) -or !(Test-Path 'dist-win/latest.yml')) {
-            throw 'Installer, blockmap, or latest.yml was not generated.'
-          }
           $visuals = 'firida-visuals/build/libs/firida-visuals-1.21.11-fabric-1.0.0.jar'
-          if (!(Test-Path $visuals)) { throw 'Firida Visuals Fabric jar was not generated.' }
+          if (!(Test-Path $installer) -or !(Test-Path $blockmap) -or !(Test-Path 'dist-win/latest.yml') -or !(Test-Path $visuals)) {
+            throw 'Installer, updater metadata, or Firida Visuals jar was not generated.'
+          }
+          gh release view "v$version" *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create "v$version" --title "Firida Client $version" --notes 'Firida Launcher update.'
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           gh release upload "v$version" $installer $blockmap 'dist-win/latest.yml' $visuals --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         env:
